@@ -50,6 +50,8 @@
     <string name="my_day">Мій день</string>
     <string name="today_title">Сьогодні</string>
     <string name="today_quote">«Близький Господь до всіх, хто кличе Його…»\nПс. 144:18</string>
+    <string name="today_clock">Годинник</string>
+    <string name="today_all_commemorations">Усі пам’яті дня →</string>
     <string name="nav_today">Сьогодні</string>
     <string name="nav_bible">Біблія</string>
     <string name="nav_prayers">Молитви</string>

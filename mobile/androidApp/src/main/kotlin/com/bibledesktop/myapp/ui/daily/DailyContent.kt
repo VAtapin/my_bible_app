@@ -307,6 +307,7 @@ fun CalendarScreen(
     language: String,
     client: BibleContentSource,
     onBack: () -> Unit,
+    initialDate: String? = null,
 ) {
     BackHandler(onBack = onBack)
     Column(
@@ -314,7 +315,7 @@ fun CalendarScreen(
     ) {
         ReadingHeader(localText(R.string.calendar_title, language), language, onBack, onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
-            CalendarOverview(language, client, detailed = true)
+            CalendarOverview(language, client, detailed = true, initialDate = initialDate)
         }
     }
 }

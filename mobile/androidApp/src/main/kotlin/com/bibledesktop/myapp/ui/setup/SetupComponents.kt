@@ -114,6 +114,7 @@ internal fun TodayScreen(
     onOpenBible: () -> Unit,
     onOpenPrayers: () -> Unit,
     onOpenCalendar: () -> Unit,
+    onOpenCalendarDay: (String) -> Unit,
     onOpenMore: () -> Unit,
     onOpenStudy: () -> Unit,
     onOpenReminders: () -> Unit,
@@ -153,12 +154,7 @@ internal fun TodayScreen(
             item {
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val calendar: @Composable () -> Unit = {
-                        CalendarOverview(language, client)
-                        Card(colors = CardDefaults.cardColors(containerColor = Navy), shape = RoundedCornerShape(22.dp)) {
-                            Column(Modifier.padding(22.dp)) {
-                                Text(localized(R.string.today_quote, language), color = LightBlue, fontFamily = ReadingSerif, fontSize = 20.sp)
-                            }
-                        }
+                        CalendarOverview(language, client, homeStyle = true, onOpenDay = onOpenCalendarDay)
                     }
                     val actions: @Composable () -> Unit = {
                         sections.filter { it.id in selectedSections }.forEach { section ->
@@ -433,7 +429,13 @@ private fun HomeSectionCard(
                     .background(LightBlue, RoundedCornerShape(13.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(section.icon, contentDescription = null, tint = Navy)
+                val image = when (section.id) {
+                    "bible", "study" -> R.drawable.home_library
+                    "prayer" -> R.drawable.home_prayers
+                    "calendar" -> R.drawable.home_calendar
+                    else -> R.drawable.home_bookmarks
+                }
+                Image(painterResource(image), contentDescription = null, modifier = Modifier.size(32.dp))
             }
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(localized(section.title, language), color = Ink, fontWeight = FontWeight.Bold)

@@ -50,6 +50,8 @@
     <string name="my_day">My day</string>
     <string name="today_title">Today</string>
     <string name="today_quote">“The Lord is near to all who call on Him…”\nPsalm 145:18</string>
+    <string name="today_clock">Clock</string>
+    <string name="today_all_commemorations">All commemorations →</string>
     <string name="nav_today">Today</string>
     <string name="nav_bible">Bible</string>
     <string name="nav_prayers">Prayers</string>

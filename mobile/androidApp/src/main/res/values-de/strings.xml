@@ -50,6 +50,8 @@
     <string name="my_day">Mein Tag</string>
     <string name="today_title">Heute</string>
     <string name="today_quote">„Nahe ist der Herr allen, die ihn anrufen…“\nPs 145,18</string>
+    <string name="today_clock">Uhr</string>
+    <string name="today_all_commemorations">Alle Gedenktage →</string>
     <string name="nav_today">Heute</string>
     <string name="nav_bible">Bibel</string>
     <string name="nav_prayers">Gebete</string>

@@ -2,19 +2,22 @@
 
 ## Реализовано и текущее состояние
 
-- 27.12.2026: из текущего `main` (`fbc333b`) собран подписанный Android
-  0.1.19/code20 с последними изменениями исходников. AAB для Google Play:
-  `mobile/androidApp/build/outputs/verified/0.1.19/BibleDesktop-0.1.19.aab`
-  (SHA256 `1E70BD5668EC647F0C16A7AAF52038C41CE5412F4D73E1DE865722B90060D021`).
-  Gradle host-тесты (up-to-date), lintRelease, bundleRelease и assembleRelease
-  прошли; подписи AAB/APK, ZIP alignment 16 КБ, package
-  `com.bibledesktop.myapp` и версия APK проверены. Полный
-  `Test-ReleaseApk.ps1` не завершился: скрипт ищет Build Tools 37 и
-  `apkanalyzer`, а локально установлены только Build Tools 36. Поэтому
-  проверка ELF LOAD и non-debuggable этим скриптом для 0.1.19 не выполнена.
-  AAB ещё не загружен в Google Play; Play-сборка и устройство не проверены.
-  Следующий шаг — загрузить AAB в черновик внутреннего тестирования и
-  проверить обработку пакета в Play Console.
+- 27.12.2026: главный экран Android «Сегодня» приближен к WEB: компактный
+  календарь, дата по двум стилям, церковнославянские часы и цитата в одном
+  блоке, одна икона дня и переход ко всем памятям выбранной даты. Остальные
+  иконы остаются в подробном календаре. Карточки разделов получили иллюстрации
+  WEB; читалка Библии не менялась. Исправлена проверка релизного APK для
+  установленного SDK Build Tools 36 без `apkanalyzer`.
+  Подписанный AAB 0.1.20/code21 для внутреннего тестирования:
+  `mobile/androidApp/build/outputs/verified/0.1.20/BibleDesktop-0.1.20.aab`
+  (SHA256 `784B6F7452BF90F4C3D3399C56E27BE5C76978B8AFE388EB73ED3F9EB7C0725F`).
+  Host-тесты, debug APK, тестовый APK, lintDebug, lintRelease, bundleRelease,
+  assembleRelease и проверка подписи, package, non-debuggable, ZIP/ELF LOAD
+  16 КБ прошли. UI-тест с новой главной скомпилирован, но не запущен:
+  подключённого телефона нет, локальный AVD не запускается без system image.
+  ELF RELRO у `libandroidx.graphics.path.so` не выровнен на 16 КБ; полную
+  совместимость нужно проверить на устройстве. AAB 0.1.20 ещё не загружен
+  в Play Console. Последний связанный commit до задачи: `80a914a`.
 
 - 17.10.2026: для карточки магазина утверждено официальное название
   «Православие каждый день». Подпись под значком Android остаётся «Bible App»;

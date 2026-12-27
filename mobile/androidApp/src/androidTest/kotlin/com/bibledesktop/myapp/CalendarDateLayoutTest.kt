@@ -1,12 +1,14 @@
 package com.bibledesktop.myapp
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.bibledesktop.myapp.ui.daily.CalendarOverview
 import com.bibledesktop.myapp.ui.daily.CalendarService
+import com.bibledesktop.myapp.ui.daily.slavonicClockNumber
 import com.bibledesktop.myapp.ui.theme.BibleDesktopTheme
 import com.bibledesktop.shared.api.*
 import org.junit.*
@@ -27,6 +29,29 @@ class CalendarDateLayoutTest {
     @After fun close() { api.close() }
     @Test fun phoneDatesAreAboveGridAndUpdateWithoutDuplicate() = checkLayout(390, 844)
     @Test fun tabletDatesAreAboveGridAndUpdateWithoutDuplicate() = checkLayout(1280, 800)
+    @Test fun todayShowsOneIconAndOpensSelectedDayInCalendar() {
+        val today = LocalDate.now().toString()
+        var opened: String? = null
+        val homeSource = object : BibleContentSource by source {
+            override suspend fun getCalendarDay(date: String, language: String, profile: String) =
+                CalendarDay(date, LocalDate.parse(date).minusDays(13).toString(), "2026-04-12", "", "fixture",
+                    events = listOf(CalendarEvent("one", "Первая память"), CalendarEvent("two", "Вторая память")),
+                    icons = listOf(CalendarIcon(1, "Икона дня", imageUrl = "unavailable"), CalendarIcon(2, "Другая икона", imageUrl = "unavailable")))
+        }
+        compose.setContent { BibleDesktopTheme {
+            androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                CalendarOverview("ru", homeSource, homeStyle = true, onOpenDay = { opened = it })
+            }
+        } }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Икона дня").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Другая икона").assertDoesNotExist()
+        compose.onNodeWithTag("today-calendar-hero").assertExists()
+        compose.onNodeWithTag("today-slavonic-clock").assertExists()
+        compose.onNodeWithTag("today-all-commemorations").performScrollTo().performClick()
+        assertEquals(today, opened)
+        assertEquals("—", slavonicClockNumber(0))
+        assertEquals("ві҃", slavonicClockNumber(12))
+    }
     @Test fun serviceKeepsTextsWithoutOfficeNameOrExplanations() {
         compose.setContent { BibleDesktopTheme {
             androidx.compose.foundation.layout.Column { CalendarService("2026-10-09", "ru", source) }

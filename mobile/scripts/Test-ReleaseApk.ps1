@@ -9,16 +9,24 @@ $ErrorActionPreference = 'Stop'
 $previousJava = $env:JAVA_HOME
 $env:JAVA_HOME = $JavaDirectory
 try {
-    $tools = Join-Path $SdkDirectory 'build-tools\37.0.0'
+    $buildTools = Get-ChildItem (Join-Path $SdkDirectory 'build-tools') -Directory | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+    if (-not $buildTools) { throw 'Android SDK Build Tools are missing.' }
+    $tools = $buildTools.FullName
     $analyzer = Join-Path $SdkDirectory 'cmdline-tools\latest\bin\apkanalyzer.bat'
     & (Join-Path $tools 'apksigner.bat') verify --print-certs $ApkPath
     if ($LASTEXITCODE -ne 0) { throw 'APK signature is invalid.' }
     & (Join-Path $tools 'zipalign.exe') -c -P 16 4 $ApkPath
     if ($LASTEXITCODE -ne 0) { throw 'APK ZIP alignment is not 16 KB compatible.' }
-    $package = & $analyzer manifest application-id $ApkPath
-    if ($LASTEXITCODE -ne 0 -or $package.Trim() -ne 'com.bibledesktop.myapp') { throw 'Wrong release package.' }
-    $debuggable = & $analyzer manifest debuggable $ApkPath
-    if ($LASTEXITCODE -ne 0 -or $debuggable.Trim() -ne 'false') { throw 'Release must not be debuggable.' }
+    if (Test-Path -LiteralPath $analyzer) {
+        $package = & $analyzer manifest application-id $ApkPath
+        if ($LASTEXITCODE -ne 0 -or $package.Trim() -ne 'com.bibledesktop.myapp') { throw 'Wrong release package.' }
+        $debuggable = & $analyzer manifest debuggable $ApkPath
+        if ($LASTEXITCODE -ne 0 -or $debuggable.Trim() -ne 'false') { throw 'Release must not be debuggable.' }
+    } else {
+        $manifest = & (Join-Path $tools 'aapt.exe') dump badging $ApkPath
+        if ($LASTEXITCODE -ne 0 -or -not ($manifest -match "^package: name='com\.bibledesktop\.myapp' ")) { throw 'Wrong release package.' }
+        if ($manifest -match '^application-debuggable') { throw 'Release must not be debuggable.' }
+    }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $archive = [IO.Compression.ZipFile]::OpenRead([IO.Path]::GetFullPath($ApkPath))
     try {

@@ -194,6 +194,7 @@ fun SetupApp(initialDestination: String? = null, initialReaderLink: ReaderLink? 
     var installedTranslations by remember { mutableStateOf<List<TranslationSummary>>(emptyList()) }
     var chosenTranslation by remember { mutableStateOf<TranslationSummary?>(null) }
     var chooseBiblePassage by rememberSaveable { mutableStateOf(false) }
+    var calendarInitialDate by rememberSaveable { mutableStateOf<String?>(null) }
     var reloadKey by remember { mutableIntStateOf(0) }
     var translationState by remember { mutableStateOf<TranslationState>(TranslationState.Loading) }
     val client = remember { OfflineContentRepository(context.applicationContext) }
@@ -335,7 +336,8 @@ fun SetupApp(initialDestination: String? = null, initialReaderLink: ReaderLink? 
             },
             onOpenBible = { route = Route.Bible },
             onOpenPrayers = { route = Route.Prayers },
-            onOpenCalendar = { route = Route.Calendar },
+            onOpenCalendar = { calendarInitialDate = null; route = Route.Calendar },
+            onOpenCalendarDay = { date -> calendarInitialDate = date; route = Route.Calendar },
             onOpenMore = { route = Route.More },
             onOpenStudy = { route = Route.Study },
             onOpenReminders = { route = Route.Reminders },
@@ -368,6 +370,7 @@ fun SetupApp(initialDestination: String? = null, initialReaderLink: ReaderLink? 
         Route.Calendar -> CalendarScreen(
             language = language,
             client = client,
+            initialDate = calendarInitialDate,
             onBack = { route = Route.Home },
         )
 

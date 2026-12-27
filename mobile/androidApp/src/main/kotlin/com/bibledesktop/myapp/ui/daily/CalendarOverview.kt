@@ -34,9 +34,17 @@ import java.util.Locale
 
 /** Shared live month/day UI for the first launch and Today, without creating a profile. */
 @Composable
-internal fun CalendarOverview(language: String, client: BibleContentSource, modifier: Modifier = Modifier, detailed: Boolean = false) {
-    var selected by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
-    var monthIso by rememberSaveable { mutableStateOf(selected.take(7)) }
+internal fun CalendarOverview(
+    language: String,
+    client: BibleContentSource,
+    modifier: Modifier = Modifier,
+    detailed: Boolean = false,
+    homeStyle: Boolean = false,
+    initialDate: String? = null,
+    onOpenDay: (String) -> Unit = {},
+) {
+    var selected by rememberSaveable(initialDate) { mutableStateOf(initialDate ?: LocalDate.now().toString()) }
+    var monthIso by rememberSaveable(initialDate) { mutableStateOf(selected.take(7)) }
     var days by remember { mutableStateOf<List<CalendarGridDay>?>(null) }
     var day by remember { mutableStateOf<CalendarDay?>(null) }
     var reading by remember(selected){mutableStateOf<CalendarReading?>(null)}
@@ -45,6 +53,7 @@ internal fun CalendarOverview(language: String, client: BibleContentSource, modi
     var retry by remember { mutableIntStateOf(0) }
     var week by rememberSaveable { mutableStateOf(false) }
     var choosingMonth by rememberSaveable { mutableStateOf(false) }
+    var openedHomeIcon by rememberSaveable { mutableStateOf<Long?>(null) }
     val month = YearMonth.parse(monthIso)
     val selectedDate = LocalDate.parse(selected)
     val dates = remember(selected, monthIso, week) { calendarPeriodDates(selectedDate, month, week) }
@@ -73,7 +82,7 @@ internal fun CalendarOverview(language: String, client: BibleContentSource, modi
             FilterChip(selected = !week, onClick = { week = false; monthIso = selected.take(7) }, label = { Text(localized(R.string.calendar_month, language)) })
             FilterChip(selected = week, onClick = { week = true }, label = { Text(localized(R.string.calendar_week, language)) })
         }
-        Column(Modifier.fillMaxWidth().testTag("calendar-selected-date"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (!homeStyle) Column(Modifier.fillMaxWidth().testTag("calendar-selected-date"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(selectedDate.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", locale)), color = Ink,
                 fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)
             day?.let { value ->
@@ -120,8 +129,8 @@ internal fun CalendarOverview(language: String, client: BibleContentSource, modi
                             val description = date?.let {
                                 listOfNotNull(it, info?.foodLabel, info?.events?.firstOrNull()?.title).joinToString(". ")
                             }.orEmpty()
-                            Box(Modifier.weight(1f).heightIn(min = 48.dp)
-                                .padding(vertical = 2.dp)
+                            Box(Modifier.weight(1f).heightIn(min = if (homeStyle) 38.dp else 48.dp)
+                                .padding(vertical = if (homeStyle) 1.dp else 2.dp)
                                 .background(if (date == selected) LightBlue else Cream, RoundedCornerShape(8.dp))
                                 .clickable(enabled = date != null && LocalDate.parse(date).year in 1900..2100) { selected = date!! }
                                 .semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
@@ -133,8 +142,8 @@ internal fun CalendarOverview(language: String, client: BibleContentSource, modi
                                         if (asset != null) CalendarImage(asset, mark.label, language, Modifier.size(18.dp))
                                         else Text(mark.label, fontSize = 10.sp)
                                     }
-                                    if(info!=null&&calendarHasFast(info.fastingColor))Icon(Icons.Outlined.Eco,info.foodLabel.ifBlank{localized(R.string.calendar_fasting,language)},Modifier.size(16.dp).testTag("calendar-fast-$date"),tint=Color(0xff426b43))
-                                    info?.oldStyleDate?.takeLast(2)?.toIntOrNull()?.let { Text(it.toString(), color = PrimaryBlue, fontSize = 10.sp) }
+                                    if(!homeStyle && info!=null&&calendarHasFast(info.fastingColor))Icon(Icons.Outlined.Eco,info.foodLabel.ifBlank{localized(R.string.calendar_fasting,language)},Modifier.size(16.dp).testTag("calendar-fast-$date"),tint=Color(0xff426b43))
+                                    if(!homeStyle) info?.oldStyleDate?.takeLast(2)?.toIntOrNull()?.let { Text(it.toString(), color = PrimaryBlue, fontSize = 10.sp) }
                                 }
                             }
                         }
@@ -147,19 +156,43 @@ internal fun CalendarOverview(language: String, client: BibleContentSource, modi
                 }
             }
         }
+        if (homeStyle) TodayCalendarHero(selectedDate, day?.oldStyleDate, language)
         day?.let { value ->
+            if (homeStyle) {
+                val icon = value.icons.firstOrNull { !it.imageUrl.isNullOrBlank() || !it.imagePreviewUrl.isNullOrBlank() }
+                Card(
+                    modifier = Modifier.fillMaxWidth().testTag("today-icon-card"),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(18.dp),
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        icon?.let {
+                            CalendarImage(calendarImageUrl(it.imagePreviewUrl ?: it.imageUrl), it.title, language,
+                                Modifier.width(78.dp).height(110.dp).clickable { openedHomeIcon = it.id })
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            icon?.let { Text(it.title, color = Navy, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+                            value.events.take(3).forEach { Text(it.name, color = Ink, fontSize = 12.sp, lineHeight = 17.sp) }
+                            TextButton(onClick = { onOpenDay(selected) }, modifier = Modifier.testTag("today-all-commemorations")) {
+                                Text(localized(R.string.today_all_commemorations, language))
+                            }
+                        }
+                    }
+                }
+                icon?.takeIf { it.id == openedHomeIcon }?.let { CalendarIconGallery(it, language) { openedHomeIcon = null } }
+            }
             value.food?.let { food ->
                 Row(Modifier.fillMaxWidth().background(LightBlue, RoundedCornerShape(12.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     bundledCalendarAsset(food.imageUrl)?.let { CalendarImage(it, food.label, language, Modifier.size(36.dp).padding(end = 6.dp)) }
                     Column { Text(food.label, color = Navy); if (detailed) food.reason?.let { Text(it) } }
                 }
             }
-            if (value.icons.isNotEmpty()) CalendarIcons(value.icons, language, detailed)
+            if (!homeStyle && value.icons.isNotEmpty()) CalendarIcons(value.icons, language, detailed)
             if (detailed) {
                 Text(value.liturgicalPeriod, color = Navy)
                 Text(localized(R.string.calendar_events, language), fontWeight = FontWeight.Bold)
             }
-            (if (detailed) value.events else value.events.take(3)).forEach { event ->
+            (if (homeStyle) emptyList() else if (detailed) value.events else value.events.take(3)).forEach { event ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     event.typikonMark?.let { mark ->
                         val asset = bundledCalendarAsset(mark.imageUrl)
@@ -167,6 +200,15 @@ internal fun CalendarOverview(language: String, client: BibleContentSource, modi
                         else Text(mark.label)
                     }
                     Text(event.name, color = Ink, fontSize = 16.sp)
+                }
+            }
+            if (homeStyle && value.readings.isNotEmpty()) {
+                Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
+                    Column(Modifier.padding(10.dp)) {
+                        value.readings.take(2).forEach { item ->
+                            TextButton(onClick = { reading = item }) { Text(calendarReadingTitle(item, language)) }
+                        }
+                    }
                 }
             }
             if (detailed) {
