@@ -2,6 +2,20 @@
 
 ## Реализовано и текущее состояние
 
+- 27.12.2026: из текущего `main` (`fbc333b`) собран подписанный Android
+  0.1.19/code20 с последними изменениями исходников. AAB для Google Play:
+  `mobile/androidApp/build/outputs/verified/0.1.19/BibleDesktop-0.1.19.aab`
+  (SHA256 `1E70BD5668EC647F0C16A7AAF52038C41CE5412F4D73E1DE865722B90060D021`).
+  Gradle host-тесты (up-to-date), lintRelease, bundleRelease и assembleRelease
+  прошли; подписи AAB/APK, ZIP alignment 16 КБ, package
+  `com.bibledesktop.myapp` и версия APK проверены. Полный
+  `Test-ReleaseApk.ps1` не завершился: скрипт ищет Build Tools 37 и
+  `apkanalyzer`, а локально установлены только Build Tools 36. Поэтому
+  проверка ELF LOAD и non-debuggable этим скриптом для 0.1.19 не выполнена.
+  AAB ещё не загружен в Google Play; Play-сборка и устройство не проверены.
+  Следующий шаг — загрузить AAB в черновик внутреннего тестирования и
+  проверить обработку пакета в Play Console.
+
 - 17.10.2026: для карточки магазина утверждено официальное название
   «Православие каждый день». Подпись под значком Android остаётся «Bible App»;
   это отражено в материалах для публикации. Программные файлы и production
